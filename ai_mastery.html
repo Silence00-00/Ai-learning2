@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI & ML Mastery - Interactive Study Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --darker: #020617;
+        }
+        body {
+            background: var(--darker);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px -10px rgba(99, 102, 241, 0.2);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1, #ec4899, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gradient-border {
+            position: relative;
+            background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(236,72,153,0.1));
+        }
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, #6366f1, #ec4899, #06b6d4);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        .nav-link {
+            position: relative;
+            padding: 0.5rem 1rem;
+            color: #94a3b8;
+            transition: color 0.3s;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #6366f1, #ec4899);
+            transition: all 0.3s;
+            transform: translateX(-50%);
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #e2e8f0;
+        }
+        .nav-link.active::after, .nav-link:hover::after {
+            width: 80%;
+        }
+        .topic-card {
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .topic-card:hover {
+            transform: scale(1.02) translateY(-4px);
+        }
+        .topic-card.studied {
+            border-color: var(--success);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+        .topic-card.studied .check-icon {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .check-icon {
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s ease;
+        }
+        .quiz-option {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .quiz-option:hover:not(.disabled) {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+        .quiz-option.selected {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: #6366f1;
+        }
+        .quiz-option.correct {
+            background: rgba(16, 185, 129, 0.2) !important;
+            border-color: #10b981 !important;
+        }
+        .quiz-option.wrong {
+            background: rgba(239, 68, 68, 0.2) !important;
+            border-color: #ef4444 !important;
+        }
+        .quiz-option.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        .section-hidden { display: none; }
+        .section-visible { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .comparison-table td, .comparison-table th {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+        }
+        .comparison-table th {
+            background: rgba(99, 102, 241, 0.1);
+            font-weight: 600;
+            text-align: left;
+        }
+        .highlight-box {
+            border-left: 4px solid #6366f1;
+            background: rgba(99, 102, 241, 0.1);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1rem 0;
+        }
+        .warning-box {
+            border-left: 4px solid #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1rem 0;
+        }
+        .success-box {
+            border-left: 4px solid #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1rem 0;
+        }
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+        .study-progress {
+            height: 4px;
+            background: rgba(99, 102, 241, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .study-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #ec4899);
+            transition: width 0.5s ease;
+        }
+        .timer-display {
+            font-variant-numeric: tabular-nums;
+        }
+        .streak-flame {
+            animation: flicker 1.5s ease-in-out infinite;
+        }
+        @keyframes flicker {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.1); }
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-purple { background: rgba(99,102,241,0.2); color: #818cf8; }
+        .badge-pink { background: rgba(236,72,153,0.2); color: #f472b6; }
+        .badge-cyan { background: rgba(6,182,212,0.2); color: #22d3ee; }
+        .badge-green { background: rgba(16,185,129,0.2); color: #34d399; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <canvas id="particles-canvas"></canvas>
+    <div class="content-wrapper">
+        <!-- Navigation -->
+        <nav class="fixed top-0 left-0 right-0 z-50 glass border-b border-indigo-500/20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-pink-500 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xl font-bold gradient-text">AI Mastery</span>
+                    </div>
+                    <div class="hidden md:flex items-center gap-1">
+                        <button onclick="showSection('dashboard')" class="nav-link active" id="nav-dashboard">Dashboard</button>
+                        <button onclick="showSection('study')" class="nav-link" id="nav-study">Study</button>
+                        <button onclick="showSection('practice')" class="nav-link" id="nav-practice">Practice</button>
+                        <button onclick="showSection('test')" class="nav-link" id="nav-test">Test</button>
+                        <button onclick="showSection('progress')" class="nav-link" id="nav-progress">Progress</button>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="hidden sm:flex items-center gap-2 glass rounded-full px-4 py-1.5">
+                            <span class="streak-flame text-lg">🔥</span>
+                            <span class="text-sm font-semibold" id="streak-count">0</span>
+                            <span class="text-xs text-gray-400">day streak</span>
+                        </div>
+                        <div class="glass rounded-full px-4 py-1.5 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span class="text-sm font-bold" id="total-xp">0</span>
+                            <span class="text-xs text-gray-400">XP</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="pt-20 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+
+            <!-- DASHBOARD SECTION -->
+            <section id="dashboard" class="section-visible">
+                <div class="mb-8">
+                    <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                        <span class="gradient-text">Master AI & Machine Learning</span>
+                    </h1>
+                    <p class="text-lg text-gray-400 max-w-2xl">Interactive study platform based on your handwritten notes. Learn concepts, test your knowledge, and track your progress.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                    <div class="glass-card rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-400 text-sm">Topics Mastered</span>
+                            <span class="badge badge-purple">Study</span>
+                        </div>
+                        <div class="text-3xl font-bold text-white" id="topics-mastered">0/10</div>
+                        <div class="study-progress mt-3"><div class="study-progress-bar" id="mastered-progress" style="width: 0%"></div></div>
+                    </div>
+                    <div class="glass-card rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-400 text-sm">Quiz Accuracy</span>
+                            <span class="badge badge-pink">Practice</span>
+                        </div>
+                        <div class="text-3xl font-bold text-white" id="quiz-accuracy">0%</div>
+                        <div class="text-sm text-gray-400 mt-1"><span id="correct-answers">0</span> correct / <span id="total-answered">0</span> total</div>
+                    </div>
+                    <div class="glass-card rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-400 text-sm">Tests Passed</span>
+                            <span class="badge badge-cyan">Test</span>
+                        </div>
+                        <div class="text-3xl font-bold text-white" id="tests-passed">0/5</div>
+                        <div class="text-sm text-gray-400 mt-1">Best score: <span id="best-score">0</span>%</div>
+                    </div>
+                    <div class="glass-card rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-400 text-sm">Study Time</span>
+                            <span class="badge badge-green">Today</span>
+                        </div>
+                        <div class="text-3xl font-bold text-white timer-display" id="study-time">00:00</div>
+                        <div class="text-sm text-gray-400 mt-1">Keep learning!</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="gradient-border rounded-xl p-8 cursor-pointer" onclick="showSection('study')">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold mb-2">Continue Studying</h3>
+                                <p class="text-gray-400 mb-4">Explore interactive lessons on AI fundamentals, ML types, computer vision, NLP, and more.</p>
+                                <div class="flex items-center gap-2 text-indigo-400">
+                                    <span>Start Learning</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                                </div>
+                            </div>
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center">
+                                <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gradient-border rounded-xl p-8 cursor-pointer" onclick="showSection('test')">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold mb-2">Take a Test</h3>
+                                <p class="text-gray-400 mb-4">Challenge yourself with timed assessments covering all topics from your notes.</p>
+                                <div class="flex items-center gap-2 text-pink-400">
+                                    <span>Start Test</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                                </div>
+                            </div>
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500/20 to-orange-500/20 flex items-center justify-center">
+                                <svg class="w-8 h-8 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <h2 class="text-2xl font-bold mb-4">Your Learning Path</h2>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <div class="glass-card rounded-lg p-4 text-center opacity-60" id="path-1"><div class="text-2xl mb-2">🤖</div><div class="text-sm font-medium">AI Basics</div></div>
+                    <div class="glass-card rounded-lg p-4 text-center opacity-60" id="path-2"><div class="text-2xl mb-2">📊</div><div class="text-sm font-medium">ML Types</div></div>
+                    <div class="glass-card rounded-lg p-4 text-center opacity-60" id="path-3"><div class="text-2xl mb-2">🧠</div><div class="text-sm font-medium">Deep Learning</div></div>
+                    <div class="glass-card rounded-lg p-4 text-center opacity-60" id="path-4"><div class="text-2xl mb-2">👁️</div><div class="text-sm font-medium">Computer Vision</div></div>
+                    <div class="glass-card rounded-lg p-4 text-center opacity-60" id="path-5"><div class="text-2xl mb-2">🗣️</div><div class="text-sm font-medium">NLP & Speech</div></div>
+                </div>
+            </section>
+
+            <!-- STUDY SECTION -->
+            <section id="study" class="section-hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold gradient-text mb-2">Study Material</h2>
+                    <p class="text-gray-400">Click on any topic to explore detailed explanations, diagrams, and examples.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8" id="topic-grid"></div>
+                <div id="study-content" class="section-hidden">
+                    <button onclick="closeStudyContent()" class="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                        Back to Topics
+                    </button>
+                    <div id="study-detail-content"></div>
+                </div>
+            </section>
+
+            <!-- PRACTICE SECTION -->
+            <section id="practice" class="section-hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold gradient-text mb-2">Practice Quiz</h2>
+                    <p class="text-gray-400">Test your understanding with quick questions. Get immediate feedback!</p>
+                </div>
+                <div class="max-w-3xl mx-auto">
+                    <div class="glass rounded-xl p-8" id="quiz-container">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-3">
+                                <span class="badge badge-purple" id="quiz-topic-badge">Topic</span>
+                                <span class="text-sm text-gray-400">Question <span id="quiz-current">1</span> of <span id="quiz-total">5</span></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm text-gray-400">Score:</span>
+                                <span class="text-lg font-bold text-indigo-400" id="quiz-score">0</span>
+                            </div>
+                        </div>
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4" id="quiz-question">Loading question...</h3>
+                            <div class="space-y-3" id="quiz-options"></div>
+                        </div>
+                        <div id="quiz-explanation" class="section-hidden mb-6">
+                            <div class="highlight-box">
+                                <h4 class="font-semibold mb-2 text-indigo-300">Explanation</h4>
+                                <p class="text-gray-300" id="quiz-explanation-text"></p>
+                            </div>
+                        </div>
+                        <div class="flex justify-between">
+                            <button onclick="skipQuestion()" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition">Skip</button>
+                            <button onclick="nextQuestion()" class="px-6 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium hover:shadow-lg hover:shadow-indigo-500/25 transition" id="quiz-next-btn">Next Question</button>
+                        </div>
+                    </div>
+                    <div class="text-center mt-6">
+                        <button onclick="startQuiz('all')" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-pink-500 text-white font-medium hover:shadow-lg transition">New Random Quiz</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TEST SECTION -->
+            <section id="test" class="section-hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold gradient-text mb-2">Final Test</h2>
+                    <p class="text-gray-400">Comprehensive timed assessment. Pass with 70% to earn certification!</p>
+                </div>
+                <div id="test-intro" class="section-visible">
+                    <div class="glass rounded-xl p-8 max-w-2xl mx-auto text-center">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-pink-500 flex items-center justify-center mx-auto mb-6">
+                            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4">Ready for the Challenge?</h3>
+                        <div class="text-left space-y-3 mb-8 max-w-md mx-auto">
+                            <div class="flex items-center gap-3"><svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>20 questions</span></div>
+                            <div class="flex items-center gap-3"><svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>15 minutes time limit</span></div>
+                            <div class="flex items-center gap-3"><svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>Passing score: 70%</span></div>
+                            <div class="flex items-center gap-3"><svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>500 XP reward for passing</span></div>
+                        </div>
+                        <button onclick="startTest()" class="px-8 py-4 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-lg hover:shadow-xl hover:shadow-indigo-500/25 transition transform hover:scale-105">Start Test</button>
+                    </div>
+                </div>
+                <div id="test-active" class="section-hidden">
+                    <div class="glass rounded-xl p-6 max-w-3xl mx-auto">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-4">
+                                <div class="text-2xl font-bold timer-display" id="test-timer">15:00</div>
+                                <div class="w-32 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-indigo-500 to-pink-500 transition-all" id="test-timer-bar" style="width: 100%"></div>
+                                </div>
+                            </div>
+                            <div class="text-sm text-gray-400">Question <span id="test-current">1</span>/20</div>
+                        </div>
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-4" id="test-question">Question text</h3>
+                            <div class="space-y-3" id="test-options"></div>
+                        </div>
+                        <div class="flex justify-between">
+                            <button onclick="previousTestQuestion()" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition" id="test-prev-btn">Previous</button>
+                            <button onclick="nextTestQuestion()" class="px-6 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium" id="test-next-btn">Next</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="test-results" class="section-hidden">
+                    <div class="glass rounded-xl p-8 max-w-2xl mx-auto text-center">
+                        <div id="test-result-icon" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl"></div>
+                        <h3 class="text-3xl font-bold mb-2" id="test-result-title">Results</h3>
+                        <p class="text-gray-400 mb-6" id="test-result-message">Message</p>
+                        <div class="grid grid-cols-3 gap-4 mb-8">
+                            <div class="glass-card rounded-lg p-4"><div class="text-3xl font-bold text-white" id="result-score">0%</div><div class="text-sm text-gray-400">Score</div></div>
+                            <div class="glass-card rounded-lg p-4"><div class="text-3xl font-bold text-green-400" id="result-correct">0</div><div class="text-sm text-gray-400">Correct</div></div>
+                            <div class="glass-card rounded-lg p-4"><div class="text-3xl font-bold text-red-400" id="result-wrong">0</div><div class="text-sm text-gray-400">Wrong</div></div>
+                        </div>
+                        <div id="result-xp" class="section-hidden mb-6">
+                            <div class="success-box inline-block"><span class="text-lg">🎉 +<span id="xp-earned">500</span> XP Earned!</span></div>
+                        </div>
+                        <div class="flex gap-4 justify-center">
+                            <button onclick="reviewTest()" class="px-6 py-3 rounded-xl glass hover:bg-white/5 transition">Review Answers</button>
+                            <button onclick="retakeTest()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium hover:shadow-lg transition">Retake Test</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PROGRESS SECTION -->
+            <section id="progress" class="section-hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold gradient-text mb-2">Your Progress</h2>
+                    <p class="text-gray-400">Track your learning journey and achievements.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass rounded-xl p-6">
+                        <h3 class="text-xl font-bold mb-4">Topic Completion</h3>
+                        <div class="space-y-4" id="progress-topics"></div>
+                    </div>
+                    <div class="glass rounded-xl p-6">
+                        <h3 class="text-xl font-bold mb-4">Recent Activity</h3>
+                        <div class="space-y-3" id="activity-log"><div class="text-gray-500 text-center py-8">No activity yet. Start studying!</div></div>
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-6 mt-6">
+                    <h3 class="text-xl font-bold mb-4">Performance Analytics</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="text-center p-4"><div class="text-4xl font-bold text-indigo-400 mb-2" id="avg-score">0%</div><div class="text-sm text-gray-400">Average Quiz Score</div></div>
+                        <div class="text-center p-4"><div class="text-4xl font-bold text-pink-400 mb-2" id="fastest-time">--</div><div class="text-sm text-gray-400">Fastest Test Completion</div></div>
+                        <div class="text-center p-4"><div class="text-4xl font-bold text-cyan-400 mb-2" id="total-questions">0</div><div class="text-sm text-gray-400">Questions Answered</div></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.getElementById('nav-' + sectionId).classList.add('active');
+
+    if (sectionId === 'study') renderTopics();
+    if (sectionId === 'progress') renderProgress();
+    if (sectionId === 'practice' && state.currentQuiz.length === 0) startQuiz('all');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== STUDY ====================
+function renderTopics() {
+    const grid = document.getElementById('topic-grid');
+    grid.innerHTML = topics.map(t => `
+        <div class="topic-card glass-card rounded-xl p-6 ${state.studiedTopics.includes(t.id) ? 'studied' : ''}" onclick="openTopic('${t.id}')">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${t.color} flex items-center justify-center text-2xl">${t.icon}</div>
+                <div class="check-icon w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                </div>
+            </div>
+            <h3 class="text-lg font-bold mb-2">${t.title}</h3>
+            <p class="text-sm text-gray-400">${t.summary}</p>
+            <div class="mt-4 flex items-center gap-2">
+                <span class="badge badge-purple">Study</span>
+                ${state.studiedTopics.includes(t.id) ? '<span class="badge badge-green">Completed</span>' : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function openTopic(topicId) {
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+
+    document.getElementById('topic-grid').parentElement.classList.add('section-hidden');
+    document.getElementById('study-content').classList.remove('section-hidden');
+    document.getElementById('study-content').classList.add('section-visible');
+
+    document.getElementById('study-detail-content').innerHTML = `
+        <div class="glass rounded-xl p-8">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${topic.color} flex items-center justify-center text-3xl">${topic.icon}</div>
+                <div>
+                    <h2 class="text-3xl font-bold">${topic.title}</h2>
+                    <p class="text-gray-400">${topic.summary}</p>
+                </div>
+            </div>
+            ${topic.content}
+            <div class="mt-8 flex gap-4">
+                <button onclick="markStudied('${topic.id}')" class="px-6 py-3 rounded-xl bg-gradient-to-r from-green-500 to-emerald-500 text-white font-medium hover:shadow-lg transition">
+                    ${state.studiedTopics.includes(topic.id) ? '✅ Already Studied' : 'Mark as Studied'}
+                </button>
+                <button onclick="startQuiz('${topic.id}')" class="px-6 py-3 rounded-xl glass hover:bg-white/5 transition">Practice This Topic</button>
+            </div>
+        </div>
+    `;
+
+    addActivity(`Studied "${topic.title}"`);
+}
+
+function closeStudyContent() {
+    document.getElementById('study-content').classList.add('section-hidden');
+    document.getElementById('study-content').classList.remove('section-visible');
+    document.getElementById('topic-grid').parentElement.classList.remove('section-hidden');
+    document.getElementById('topic-grid').parentElement.classList.add('section-visible');
+}
+
+function markStudied(topicId) {
+    if (!state.studiedTopics.includes(topicId)) {
+        state.studiedTopics.push(topicId);
+        state.xp += 100;
+        addActivity(`Completed "${topics.find(t => t.id === topicId).title}" (+100 XP)`);
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+        saveState();
+        updateDashboard();
+        renderTopics();
+        openTopic(topicId);
+    }
+}
+
+// ==================== QUIZ ====================
+function startQuiz(topicId) {
+    if (topicId === 'all') {
+        state.currentQuiz = [...quizQuestions].sort(() => Math.random() - 0.5).slice(0, 5);
+    } else {
+        const topicQs = quizQuestions.filter(q => q.topic === topicId);
+        state.currentQuiz = topicQs.length > 0 ? topicQs.slice(0, 5) : [...quizQuestions].sort(() => Math.random() - 0.5).slice(0, 5);
+    }
+    state.currentQuizIndex = 0;
+    state.currentQuizScore = 0;
+    showSection('practice');
+    renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+    const q = state.currentQuiz[state.currentQuizIndex];
+    document.getElementById('quiz-topic-badge').textContent = topics.find(t => t.id === q.topic)?.title || 'General';
+    document.getElementById('quiz-current').textContent = state.currentQuizIndex + 1;
+    document.getElementById('quiz-total').textContent = state.currentQuiz.length;
+    document.getElementById('quiz-score').textContent = state.currentQuizScore;
+    document.getElementById('quiz-question').textContent = q.question;
+
+    const optionsDiv = document.getElementById('quiz-options');
+    optionsDiv.innerHTML = q.options.map((opt, i) => `
+        <div class="quiz-option glass rounded-lg p-4 border border-gray-700" onclick="selectQuizOption(${i})" data-index="${i}">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-sm font-bold">${String.fromCharCode(65 + i)}</div>
+                <span>${opt}</span>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('quiz-explanation').classList.add('section-hidden');
+    document.getElementById('quiz-explanation').classList.remove('section-visible');
+    document.getElementById('quiz-next-btn').textContent = state.currentQuizIndex < state.currentQuiz.length - 1 ? 'Next Question' : 'Finish Quiz';
+}
+
+let selectedOption = null;
+
+function selectQuizOption(index) {
+    if (selectedOption !== null) return;
+    selectedOption = index;
+    const q = state.currentQuiz[state.currentQuizIndex];
+    const options = document.querySelectorAll('.quiz-option');
+
+    options.forEach((opt, i) => {
+        opt.classList.add('disabled');
+        if (i === q.correct) opt.classList.add('correct');
+        else if (i === index && i !== q.correct) opt.classList.add('wrong');
+    });
+
+    if (index === q.correct) {
+        state.currentQuizScore++;
+        state.quizScore.correct++;
+        state.xp += 20;
+        document.getElementById('quiz-score').textContent = state.currentQuizScore;
+        confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
+    }
+    state.quizScore.total++;
+
+    document.getElementById('quiz-explanation-text').textContent = q.explanation;
+    document.getElementById('quiz-explanation').classList.remove('section-hidden');
+    document.getElementById('quiz-explanation').classList.add('section-visible');
+
+    saveState();
+    updateDashboard();
+}
+
+function nextQuestion() {
+    selectedOption = null;
+    state.currentQuizIndex++;
+    if (state.currentQuizIndex >= state.currentQuiz.length) {
+        addActivity(`Completed quiz: ${state.currentQuizScore}/${state.currentQuiz.length} correct (+${state.currentQuizScore * 20} XP)`);
+        state.currentQuiz = [];
+        showSection('dashboard');
+        return;
+    }
+    renderQuizQuestion();
+}
+
+function skipQuestion() {
+    selectedOption = null;
+    state.currentQuizIndex++;
+    if (state.currentQuizIndex >= state.currentQuiz.length) {
+        state.currentQuiz = [];
+        showSection('dashboard');
+        return;
+    }
+    renderQuizQuestion();
+}
+
+// ==================== TEST ====================
+function startTest() {
+    document.getElementById('test-intro').classList.add('section-hidden');
+    document.getElementById('test-intro').classList.remove('section-visible');
+    document.getElementById('test-active').classList.remove('section-hidden');
+    document.getElementById('test-active').classList.add('section-visible');
+
+    state.testAnswers = [];
+    state.testCurrentIndex = 0;
+    state.testTimeRemaining = 900;
+
+    const allQs = [...quizQuestions].sort(() => Math.random() - 0.5).slice(0, 20);
+    state.currentQuiz = allQs;
+
+    renderTestQuestion();
+    startTestTimer();
+}
+
+function startTestTimer() {
+    if (state.testTimerInterval) clearInterval(state.testTimerInterval);
+    state.testTimerInterval = setInterval(() => {
+        state.testTimeRemaining--;
+        updateTestTimerDisplay();
+        if (state.testTimeRemaining <= 0) {
+            finishTest();
+        }
+    }, 1000);
+}
+
+function updateTestTimerDisplay() {
+    const mins = Math.floor(state.testTimeRemaining / 60);
+    const secs = state.testTimeRemaining % 60;
+    document.getElementById('test-timer').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    document.getElementById('test-timer-bar').style.width = `${(state.testTimeRemaining / 900) * 100}%`;
+}
+
+function renderTestQuestion() {
+    const q = state.currentQuiz[state.testCurrentIndex];
+    document.getElementById('test-current').textContent = state.testCurrentIndex + 1;
+    document.getElementById('test-question').textContent = q.question;
+
+    const optionsDiv = document.getElementById('test-options');
+    const savedAnswer = state.testAnswers[state.testCurrentIndex];
+
+    optionsDiv.innerHTML = q.options.map((opt, i) => `
+        <div class="quiz-option glass rounded-lg p-4 border border-gray-700 ${savedAnswer === i ? 'selected' : ''}" onclick="selectTestOption(${i})" data-index="${i}">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full ${savedAnswer === i ? 'bg-indigo-500' : 'bg-gray-700'} flex items-center justify-center text-sm font-bold">${String.fromCharCode(65 + i)}</div>
+                <span>${opt}</span>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('test-prev-btn').style.visibility = state.testCurrentIndex === 0 ? 'hidden' : 'visible';
+    document.getElementById('test-next-btn').textContent = state.testCurrentIndex === 19 ? 'Finish Test' : 'Next';
+}
+
+function selectTestOption(index) {
+    state.testAnswers[state.testCurrentIndex] = index;
+    const options = document.querySelectorAll('#test-options .quiz-option');
+    options.forEach((opt, i) => {
+        opt.classList.toggle('selected', i === index);
+        opt.querySelector('.w-8').classList.toggle('bg-indigo-500', i === index);
+        opt.querySelector('.w-8').classList.toggle('bg-gray-700', i !== index);
+    });
+}
+
+function previousTestQuestion() {
+    if (state.testCurrentIndex > 0) {
+        state.testCurrentIndex--;
+        renderTestQuestion();
+    }
+}
+
+function nextTestQuestion() {
+    if (state.testCurrentIndex < 19) {
+        state.testCurrentIndex++;
+        renderTestQuestion();
+    } else {
+        finishTest();
+    }
+}
+
+function finishTest() {
+    if (state.testTimerInterval) clearInterval(state.testTimerInterval);
+
+    let correct = 0;
+    state.testAnswers.forEach((ans, i) => {
+        if (ans === state.currentQuiz[i].correct) correct++;
+    });
+
+    const score = Math.round((correct / 20) * 100);
+    const passed = score >= 70;
+
+    state.testResults.push({ score, correct, total: 20, date: new Date().toISOString() });
+
+    document.getElementById('test-active').classList.add('section-hidden');
+    document.getElementById('test-active').classList.remove('section-visible');
+    document.getElementById('test-results').classList.remove('section-hidden');
+    document.getElementById('test-results').classList.add('section-visible');
+
+    const iconDiv = document.getElementById('test-result-icon');
+    if (passed) {
+        iconDiv.innerHTML = '🎉';
+        iconDiv.className = 'w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl bg-gradient-to-br from-green-500 to-emerald-500';
+        document.getElementById('test-result-title').textContent = 'Congratulations!';
+        document.getElementById('test-result-message').textContent = `You passed with ${score}%! Great job mastering the material.`;
+        document.getElementById('result-xp').classList.remove('section-hidden');
+        document.getElementById('result-xp').classList.add('section-visible');
+        state.xp += 500;
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+    } else {
+        iconDiv.innerHTML = '💪';
+        iconDiv.className = 'w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl bg-gradient-to-br from-orange-500 to-red-500';
+        document.getElementById('test-result-title').textContent = 'Keep Learning!';
+        document.getElementById('test-result-message').textContent = `You scored ${score}%. You need 70% to pass. Review the material and try again!`;
+        document.getElementById('result-xp').classList.add('section-hidden');
+        document.getElementById('result-xp').classList.remove('section-visible');
+    }
+
+    document.getElementById('result-score').textContent = score + '%';
+    document.getElementById('result-correct').textContent = correct;
+    document.getElementById('result-wrong').textContent = 20 - correct;
+
+    addActivity(`Completed test: ${score}% (${correct}/20 correct)${passed ? ' +500 XP' : ''}`);
+    saveState();
+    updateDashboard();
+}
+
+function reviewTest() {
+    // Could implement detailed review
+    showSection('study');
+}
+
+function retakeTest() {
+    document.getElementById('test-results').classList.add('section-hidden');
+    document.getElementById('test-results').classList.remove('section-visible');
+    document.getElementById('test-intro').classList.remove('section-hidden');
+    document.getElementById('test-intro').classList.add('section-visible');
+}
+
+// ==================== PROGRESS ====================
+function renderProgress() {
+    const topicsDiv = document.getElementById('progress-topics');
+    topicsDiv.innerHTML = topics.map(t => {
+        const isStudied = state.studiedTopics.includes(t.id);
+        const topicQs = quizQuestions.filter(q => q.topic === t.id);
+        const correct = topicQs.filter(q => {
+            // This is simplified; in real app track per-question history
+            return false;
+        }).length;
+        return `
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">${t.icon}</span>
+                    <span class="${isStudied ? 'text-white' : 'text-gray-400'}">${t.title}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    ${isStudied ? '<span class="badge badge-green">✓ Studied</span>' : '<span class="badge badge-purple">Pending</span>'}
+                </div>
+            </div>
+            <div class="study-progress"><div class="study-progress-bar" style="width: ${isStudied ? 100 : 0}%"></div></div>
+        `;
+    }).join('');
+
+    const activityDiv = document.getElementById('activity-log');
+    if (state.activityLog.length === 0) {
+        activityDiv.innerHTML = '<div class="text-gray-500 text-center py-8">No activity yet. Start studying!</div>';
+    } else {
+        activityDiv.innerHTML = state.activityLog.slice(-10).reverse().map(a => `
+            <div class="flex items-center gap-3 p-3 glass rounded-lg">
+                <div class="w-2 h-2 rounded-full bg-indigo-400"></div>
+                <span class="text-sm">${a}</span>
+                <span class="text-xs text-gray-500 ml-auto">${new Date().toLocaleDateString()}</span>
+            </div>
+        `).join('');
+    }
+
+    // Update analytics
+    const avgScore = state.quizScore.total > 0 ? Math.round((state.quizScore.correct / state.quizScore.total) * 100) : 0;
+    document.getElementById('avg-score').textContent = avgScore + '%';
+    document.getElementById('total-questions').textContent = state.quizScore.total;
+}
+
+// ==================== DASHBOARD ====================
+function updateDashboard() {
+    document.getElementById('topics-mastered').textContent = `${state.studiedTopics.length}/${topics.length}`;
+    document.getElementById('mastered-progress').style.width = `${(state.studiedTopics.length / topics.length) * 100}%`;
+
+    const accuracy = state.quizScore.total > 0 ? Math.round((state.quizScore.correct / state.quizScore.total) * 100) : 0;
+    document.getElementById('quiz-accuracy').textContent = accuracy + '%';
+    document.getElementById('correct-answers').textContent = state.quizScore.correct;
+    document.getElementById('total-answered').textContent = state.quizScore.total;
+
+    const passedTests = state.testResults.filter(r => r.score >= 70).length;
+    document.getElementById('tests-passed').textContent = `${passedTests}/${Math.max(5, state.testResults.length)}`;
+
+    const bestScore = state.testResults.length > 0 ? Math.max(...state.testResults.map(r => r.score)) : 0;
+    document.getElementById('best-score').textContent = bestScore;
+
+    document.getElementById('total-xp').textContent = state.xp;
+    document.getElementById('streak-count').textContent = state.streak;
+
+    // Update path
+    [1,2,3,4,5].forEach(i => {
+        const pathEl = document.getElementById(`path-${i}`);
+        if (pathEl) {
+            if (i <= Math.ceil(state.studiedTopics.length / 2)) {
+                pathEl.classList.remove('opacity-60');
+                pathEl.classList.add('border-green-500/50');
+            }
+        }
+    });
+}
+
+function addActivity(text) {
+    state.activityLog.push(text);
+    if (state.activityLog.length > 50) state.activityLog.shift();
+    saveState();
+}
+
+// ==================== STUDY TIMER ====================
+let studyTimerInterval;
+function startStudyTimer() {
+    studyTimerInterval = setInterval(() => {
+        state.studyTime++;
+        const mins = Math.floor(state.studyTime / 60);
+        const secs = state.studyTime % 60;
+        const el = document.getElementById('study-time');
+        if (el) el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        saveState();
+    }, 1000);
+}
+
+// ==================== PARTICLES ====================
+function initParticles() {
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = [];
+    for (let i = 0; i < 50; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 0.5,
+            vy: (Math.random() - 0.5) * 0.5,
+            size: Math.random() * 2 + 1,
+            opacity: Math.random() * 0.5 + 0.1
+        });
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+            if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(99, 102, 241, ${p.opacity})`;
+            ctx.fill();
+        });
+        requestAnimationFrame(animate);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    initParticles();
+    renderTopics();
+    updateDashboard();
+    startStudyTimer();
+
+    // Check for daily streak
+    const lastVisit = localStorage.getItem('aiMasteryLastVisit');
+    const today = new Date().toDateString();
+    if (lastVisit !== today) {
+        if (lastVisit === new Date(Date.now() - 86400000).toDateString()) {
+            state.streak++;
+        } else if (!lastVisit) {
+            state.streak = 1;
+        } else {
+            state.streak = 1;
+        }
+        localStorage.setItem('aiMasteryLastVisit', today);
+        saveState();
+    }
+});
+</script>
+</body>
+</html>
